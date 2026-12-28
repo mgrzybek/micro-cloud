@@ -303,15 +303,20 @@ print_check "truenas-iscsi StorageClass created"
 
 print_step "Installing FluxCD Operator"
 helm repo add flux-operator oci://ghcr.io/controlplaneio-fluxcd/charts >/dev/null 2>&1 || true
-if ! helm list -n flux-system -o json | jq -e '.[] | select(.name=="flux-operator" and .status=="deployed")' >/dev/null 2>&1; then
-	# Pinned to a single minor: bump deliberately after reading the release notes.
-	helm install flux-operator \
-		oci://ghcr.io/controlplaneio-fluxcd/charts/flux-operator \
-		--version 0.50.x \
-		--namespace flux-system \
-		--create-namespace \
-		--wait
-fi
+# upgrade --install is idempotent: it installs on a fresh cluster and also
+# applies resource changes to an operator that is already deployed.
+# Requests equal limits (QoS Guaranteed), 50m / 384Mi.
+# Pinned to a single minor: bump deliberately after reading the release notes.
+helm upgrade --install flux-operator \
+	oci://ghcr.io/controlplaneio-fluxcd/charts/flux-operator \
+	--version 0.50.x \
+	--namespace flux-system \
+	--create-namespace \
+	--set resources.requests.cpu=50m \
+	--set resources.requests.memory=384Mi \
+	--set resources.limits.cpu=50m \
+	--set resources.limits.memory=384Mi \
+	--wait
 print_check "FluxCD Operator installed"
 
 ################################################################################
