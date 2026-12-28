@@ -28,6 +28,9 @@ spec:
   values:
     ingressClass:
       enabled: false
+    # Every proxy uses the default-resources ProxyClass (apps/00-tailscale-proxies).
+    proxyConfig:
+      defaultProxyClass: default-resources
     operatorConfig:
       resources:
         requests:

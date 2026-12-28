@@ -1,0 +1,20 @@
+# Default ProxyClass for every Tailscale proxy created by the operator (Cilium
+# gateways, hubble-ui, ...). Set as proxyConfig.defaultProxyClass in the
+# tailscale-operator HelmRelease. Lives in apps/ rather than infrastructure/:
+# the ProxyClass CRD is installed by the operator, and Flux dry-runs a
+# Kustomization as a whole.
+apiVersion: tailscale.com/v1alpha1
+kind: ProxyClass
+metadata:
+  name: default-resources
+spec:
+  statefulSet:
+    pod:
+      tailscaleContainer:
+        resources:
+          requests:
+            cpu: 10m
+            memory: 64Mi
+          limits:
+            cpu: 10m
+            memory: 64Mi
