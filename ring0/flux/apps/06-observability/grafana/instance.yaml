@@ -26,6 +26,16 @@ spec:
     database:
       type: sqlite3
       path: grafana.db
+    # Stop the background installer from updating the bundled plugins
+    # (elasticsearch, zipkin). The root filesystem is read-only (operator
+    # default), so each update fails with "unlinkat ... read-only file system",
+    # the plugin process is restarted, and the loop kept a core busy (about
+    # 1.1 CPU observed). Plugins stay installed at the version shipped in the
+    # image. TODO: revisit with an emptyDir on /usr/share/grafana/data/plugins-bundled
+    # (plus an initContainer copying the image plugins) to restore auto-update
+    # while keeping the read-only root filesystem.
+    plugins:
+      preinstall_auto_update: "false"
     auth:
       disable_login_form: "false"
     auth.generic_oauth:
