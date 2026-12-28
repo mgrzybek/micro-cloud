@@ -36,6 +36,8 @@ spec:
       enabled: true
       serviceMonitor:
         enabled: true
+    # Number of pods to start. On a small system, one is enough.
+    replicaCount: 1
     # Shared between the netbox and netbox-worker pods: needs RWX, so NFS rather
     # than the default iSCSI class, which only attaches to a single node.
     persistence:
