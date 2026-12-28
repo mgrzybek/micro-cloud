@@ -7,6 +7,13 @@ spec:
   instances: 1
   storage:
     size: 5Gi
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: 250m
+      memory: 512Mi
   # Expose per-database metrics as a PodMonitor discovered by the
   # VictoriaMetrics operator (requires the monitoring.coreos.com CRDs).
   monitoring:

@@ -23,6 +23,13 @@ spec:
       create: true
     strategy:
       type: Recreate
+    resources:
+      requests:
+        cpu: 50m
+        memory: 192Mi
+      limits:
+        cpu: 50m
+        memory: 192Mi
     # zot only exports Prometheus metrics when the "metrics" extension is
     # enabled in its config.json, which requires mounting a custom config
     # (mountConfig). This mirrors the chart's default config and just adds the
