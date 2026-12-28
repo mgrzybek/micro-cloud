@@ -93,6 +93,13 @@ spec:
             failureThreshold: 5
         - name: csi-provisioner
           image: registry.k8s.io/sig-storage/csi-provisioner:v6.1.1
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+            limits:
+              cpu: 10m
+              memory: 64Mi
           args:
             - "--csi-address=$(ADDRESS)"
             - "--v=5"
@@ -113,6 +120,13 @@ spec:
               mountPath: /csi
         - name: csi-attacher
           image: registry.k8s.io/sig-storage/csi-attacher:v4.11.0
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+            limits:
+              cpu: 10m
+              memory: 64Mi
           args:
             - "--csi-address=$(ADDRESS)"
             - "--v=5"
@@ -126,6 +140,13 @@ spec:
               mountPath: /csi
         - name: csi-snapshotter
           image: registry.k8s.io/sig-storage/csi-snapshotter:v8.5.0
+          resources:
+            requests:
+              cpu: 10m
+              memory: 128Mi
+            limits:
+              cpu: 10m
+              memory: 128Mi
           args:
             - "--csi-address=$(ADDRESS)"
             - "--v=5"
@@ -139,6 +160,13 @@ spec:
               mountPath: /csi
         - name: csi-resizer
           image: registry.k8s.io/sig-storage/csi-resizer:v2.1.0
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+            limits:
+              cpu: 10m
+              memory: 64Mi
           args:
             - "--csi-address=$(ADDRESS)"
             - "--v=5"
@@ -152,6 +180,13 @@ spec:
               mountPath: /csi
         - name: liveness-probe
           image: registry.k8s.io/sig-storage/livenessprobe:v2.18.0
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 10m
+              memory: 32Mi
           args:
             - "--csi-address=/csi/csi.sock"
             - "--health-port=9808"
