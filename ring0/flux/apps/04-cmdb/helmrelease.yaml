@@ -23,7 +23,7 @@ spec:
     spec:
       chart: netbox
       # Pinned to a single minor: bump deliberately after reading the release notes.
-      version: 8.3.x
+      version: 8.3.117
       sourceRef:
         kind: HelmRepository
         name: netbox-community

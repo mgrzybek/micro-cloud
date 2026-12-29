@@ -9,7 +9,7 @@ spec:
     spec:
       chart: metrics-server
       # Pinned to a single minor: bump deliberately after reading the release notes.
-      version: 3.14.x
+      version: 3.14.0
       sourceRef:
         kind: HelmRepository
         name: metrics-server
