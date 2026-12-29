@@ -21,7 +21,7 @@ function create_instance() {
 	print_milestone "Deploying the forge"
 
 	if ! incus list -f json | jq -e --arg name "$INSTANCE" '.[] | select(.name==$name)' >/dev/null 2>&1; then
-		incus launch images:nixos/unstable "$INSTANCE" \
+		incus launch images:nixos/26.11 "$INSTANCE" \
 			-c security.nesting=true \
 			-c limits.cpu.priority=3
 	fi
