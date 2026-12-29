@@ -22,6 +22,11 @@ let
       pkgs.pkg-config
     ];
 
+    # The signature tests require `gpg`.
+    nativeCheckInputs = [
+      pkgs.gnupg
+    ];
+
     buildInputs = [
   		pkgs.openssl
   		pkgs.zstd

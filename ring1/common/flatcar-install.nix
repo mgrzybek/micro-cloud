@@ -3,12 +3,19 @@
 }:
 
 let
-	scriptUrl = "https://raw.githubusercontent.com/flatcar-linux/init/flatcar-master/bin/flatcar-install";
-	scriptHash = "sha256-08j70nppql01008xbsfsvh3iqfqh42842ymk8g7b38lkgw6m5f1s";
+	# Pinned commit: flatcar-install from the main branch moves and invalidates the hash
+	scriptUrl = "https://raw.githubusercontent.com/flatcar/init/9769ae004ca1e135715ee8aa0cb18d975c426755/bin/flatcar-install";
+	scriptHash = "sha256-+tCVRos/hTfxUkCdfIUi9m0SYGIMm3EjM0U/LeOnj28=";
 
+	# This is the artifact downloaded from Github
+	flatcarScriptSrc = pkgs.fetchurl {
+		url = scriptUrl;
+		hash = scriptHash;
+	};
+
+	# This is the real script, installed in the output
 	flatcarInstallScript = pkgs.runCommand "flatcar-install" { } ''
-		${pkgs.wget}/bin/wget --no-check-certificate -O $out ${scriptUrl}
-		chmod +x $out
+		install -m 0755 ${flatcarScriptSrc} $out
 	'';
 	flatcarWrapper = pkgs.writeShellScriptBin "flatcar-install.sh" ''
 		${pkgs.bash}/bin/bash ${flatcarInstallScript} $@
