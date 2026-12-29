@@ -11,7 +11,8 @@ spec:
     spec:
       chart: tailscale-operator
       # Pinned to a single minor: bump deliberately after reading the release notes.
-      version: 1.102.4
+      version: 1.106.6
+
       sourceRef:
         kind: HelmRepository
         name: tailscale
@@ -28,3 +29,14 @@ spec:
   values:
     ingressClass:
       enabled: false
+    # Every proxy uses the default-resources ProxyClass (apps/00-tailscale-proxies).
+    proxyConfig:
+      defaultProxyClass: default-resources
+    operatorConfig:
+      resources:
+        requests:
+          cpu: 25m
+          memory: 96Mi
+        limits:
+          cpu: 25m
+          memory: 96Mi

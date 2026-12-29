@@ -26,5 +26,12 @@ spec:
     # Expose the operator's own metrics as a PodMonitor discovered by the
     # VictoriaMetrics operator. Per-database metrics are enabled separately on
     # each Cluster CR via spec.monitoring.enablePodMonitor.
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        cpu: 50m
+        memory: 128Mi
     monitoring:
       podMonitorEnabled: true

@@ -21,7 +21,7 @@ spec:
         - operator: Exists
       containers:
         - name: csi-node
-          image: ghcr.io/truenas/truenas-csi:v1.1.2
+          image: ghcr.io/truenas/truenas-csi:v1.4.0
           imagePullPolicy: IfNotPresent
           lifecycle:
             postStart:
@@ -116,8 +116,8 @@ spec:
               memory: "128Mi"
               cpu: "100m"
             limits:
-              memory: "256Mi"
-              cpu: "200m"
+              memory: "128Mi"
+              cpu: "100m"
           livenessProbe:
             httpGet:
               path: /healthz
@@ -127,7 +127,14 @@ spec:
             periodSeconds: 10
             failureThreshold: 5
         - name: csi-node-driver-registrar
-          image: registry.k8s.io/sig-storage/csi-node-driver-registrar:v2.16.0
+          image: registry.k8s.io/sig-storage/csi-node-driver-registrar:v2.18.1
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 10m
+              memory: 32Mi
           args:
             - "--csi-address=$(ADDRESS)"
             - "--kubelet-registration-path=$(DRIVER_REG_SOCK_PATH)"
@@ -143,7 +150,14 @@ spec:
             - name: registration-dir
               mountPath: /registration
         - name: liveness-probe
-          image: registry.k8s.io/sig-storage/livenessprobe:v2.18.0
+          image: registry.k8s.io/sig-storage/livenessprobe:v2.20.1
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 10m
+              memory: 32Mi
           args:
             - "--csi-address=/csi/csi.sock"
             - "--health-port=9808"

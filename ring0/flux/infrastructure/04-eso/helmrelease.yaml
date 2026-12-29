@@ -9,7 +9,8 @@ spec:
     spec:
       chart: external-secrets
       # Pinned to a single minor: bump deliberately after reading the release notes.
-      version: 2.10.0
+      version: 2.15.0
+
       sourceRef:
         kind: HelmRepository
         name: external-secrets
@@ -20,6 +21,29 @@ spec:
     crds: CreateReplace
   values:
     installCRDs: true
+    resources:
+      requests:
+        cpu: 25m
+        memory: 128Mi
+      limits:
+        cpu: 25m
+        memory: 128Mi
+    webhook:
+      resources:
+        requests:
+          cpu: 10m
+          memory: 96Mi
+        limits:
+          cpu: 10m
+          memory: 96Mi
+    certController:
+      resources:
+        requests:
+          cpu: 25m
+          memory: 128Mi
+        limits:
+          cpu: 25m
+          memory: 128Mi
     # Let the VictoriaMetrics operator discover the External Secrets metrics.
     # renderMode defaults to skipIfMissing, so this is a no-op until the
     # monitoring.coreos.com CRDs are present (installed as infrastructure).

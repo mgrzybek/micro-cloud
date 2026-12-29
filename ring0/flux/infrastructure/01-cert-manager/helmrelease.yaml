@@ -25,6 +25,29 @@ spec:
   values:
     crds:
       enabled: true
+    resources:
+      requests:
+        cpu: 25m
+        memory: 128Mi
+      limits:
+        cpu: 25m
+        memory: 128Mi
+    webhook:
+      resources:
+        requests:
+          cpu: 10m
+          memory: 64Mi
+        limits:
+          cpu: 10m
+          memory: 64Mi
+    cainjector:
+      resources:
+        requests:
+          cpu: 25m
+          memory: 192Mi
+        limits:
+          cpu: 25m
+          memory: 192Mi
     extraArgs:
       - --enable-gateway-api
     # Let the VictoriaMetrics operator discover cert-manager metrics.

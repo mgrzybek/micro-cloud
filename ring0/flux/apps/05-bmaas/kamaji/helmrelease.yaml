@@ -21,6 +21,13 @@ spec:
     # Let the VictoriaMetrics operator discover the Kamaji controller metrics.
     serviceMonitor:
       enabled: true
+    resources:
+      requests:
+        cpu: 50m
+        memory: 160Mi
+      limits:
+        cpu: 50m
+        memory: 160Mi
     image:
       # Pin to a specific "edge" build: 0.0.0+latest (the chart) and the
       # controller image are versioned independently upstream, so the chart
@@ -47,13 +54,21 @@ spec:
     spec:
       chart: kamaji-etcd
       # Pinned to a single minor: bump deliberately after reading the release notes.
-      version: 0.17.0
+      version: 0.19.0
+
       sourceRef:
         kind: HelmRepository
         name: clastix
         namespace: flux-system
   values:
     replicas: 1
+    resources:
+      requests:
+        cpu: 50m
+        memory: 192Mi
+      limits:
+        cpu: 50m
+        memory: 192Mi
     persistentVolumeClaim:
       storageClassName: local-path
     datastore:
