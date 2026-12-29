@@ -21,15 +21,15 @@ function create_instance() {
 	print_milestone "Deploying the forge"
 
 	if ! incus list -f json | jq -e --arg name "$INSTANCE" '.[] | select(.name==$name)' >/dev/null 2>&1; then
-		incus create images:debian/12 "$INSTANCE"
-		incus config set "$INSTANCE" \
-			security.nesting=true \
-			security.syscalls.intercept.mknod=true \
-			security.syscalls.intercept.setxattr=true
-		incus start "$INSTANCE"
+		incus launch images:nixos/unstable "$INSTANCE" \
+			-c security.nesting=true \
+			-c limits.cpu.priority=3
 	fi
 
-	incus exec "$INSTANCE" -- bash <"$RING0_ROOT/core-services/$INSTANCE/debian-$INSTANCE-cloud-init.sh"
+	incus file push "$RING0_ROOT/core-services/$INSTANCE/configuration.nix" "$INSTANCE/etc/nixos/configuration.nix"
+	incus file push "$RING0_ROOT/core-services/$INSTANCE/$INSTANCE.nix" "$INSTANCE/etc/nixos/$INSTANCE.nix"
+
+	incus exec "$INSTANCE" -- bash <"$RING0_ROOT/core-services/$INSTANCE/nixos-$INSTANCE-cloud-init.sh"
 
 	print_check "The forge instance is ready"
 }
