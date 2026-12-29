@@ -110,7 +110,7 @@ tasks:
         cmd: incus exec forge -- bash -c "source /etc/profile ; {{.nix_build}} -A {{.ITEM}}-helm -o /var/build/{{.ITEM}}-helm.tgz"
       - for: {var: image_names}
         cmd: |
-          for f in $(incus exec forge -- find /var/build -depth -maxdepth 1 -type f -name "{{.ITEM}}*.tgz"); do
+          for f in $(incus exec forge -- find -L /var/build/{{.ITEM}}-helm.tgz -maxdepth 1 -type f -name "{{.ITEM}}*.tgz"); do
             incus file pull --dereference forge/$f {{.TASKFILE_DIR}}/dist/
           done
   push-machinecfg-helmcharts:
@@ -137,7 +137,7 @@ tasks:
       - for: {var: image_names}
         cmd: incus exec forge -- bash -c "{{.image_build_commands}} -A {{.ITEM}}-oci -o /var/build/{{.ITEM}}.tar.gz"
       - for: {var: image_names}
-        cmd: incus file pull --dereference forge/root/{{.ITEM}}.tar.gz {{.TASKFILE_DIR}}/dist/
+        cmd: incus file pull --dereference forge/var/build/{{.ITEM}}.tar.gz {{.TASKFILE_DIR}}/dist/
     generates:
       - "{{.TASKFILE_DIR}}/dist/{{.image_name}}-netbox-updater.tar.gz"
       - "{{.TASKFILE_DIR}}/dist/{{.image_name}}-kubernetes-updater.tar.gz"
