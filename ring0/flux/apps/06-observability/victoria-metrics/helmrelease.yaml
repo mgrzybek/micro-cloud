@@ -15,7 +15,8 @@ spec:
     spec:
       chart: victoria-metrics-k8s-stack
       # Pinned to a single minor: bump deliberately after reading the release notes.
-      version: 0.102.x
+      version: 0.102.0
+
       sourceRef:
         kind: HelmRepository
         name: victoria-metrics

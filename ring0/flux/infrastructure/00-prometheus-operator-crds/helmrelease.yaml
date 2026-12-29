@@ -19,7 +19,7 @@ spec:
     spec:
       chart: prometheus-operator-crds
       # Pinned to a single minor: bump deliberately after reading the release notes.
-      version: 32.x
+      version: 32.0.2
       sourceRef:
         kind: HelmRepository
         name: prometheus-community
