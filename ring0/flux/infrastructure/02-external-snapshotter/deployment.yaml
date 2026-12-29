@@ -9,7 +9,7 @@ metadata:
   name: snapshot-controller
   namespace: kube-system
 spec:
-  replicas: 2
+  replicas: 1
   selector:
     matchLabels:
       app.kubernetes.io/name: snapshot-controller
@@ -32,6 +32,13 @@ spec:
       containers:
         - name: snapshot-controller
           image: registry.k8s.io/sig-storage/snapshot-controller:v8.5.0
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+            limits:
+              cpu: 10m
+              memory: 64Mi
           args:
             - "--v=5"
             - "--leader-election=true"

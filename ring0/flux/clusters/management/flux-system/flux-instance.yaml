@@ -19,6 +19,90 @@ spec:
     size: 10Gi
   cluster:
     type: kubernetes
+  # Controller resources, request = limit (QoS Guaranteed). Values from the
+  # resource-limits plan; the controllers use about 3m CPU and 30-110Mi each.
+  kustomize:
+    patches:
+      - target:
+          kind: Deployment
+          name: "helm-controller"
+        patch: |
+          apiVersion: apps/v1
+          kind: Deployment
+          metadata:
+            name: helm-controller
+          spec:
+            template:
+              spec:
+                containers:
+                  - name: manager
+                    resources:
+                      requests:
+                        cpu: 50m
+                        memory: 192Mi
+                      limits:
+                        cpu: 50m
+                        memory: 192Mi
+      - target:
+          kind: Deployment
+          name: "notification-controller"
+        patch: |
+          apiVersion: apps/v1
+          kind: Deployment
+          metadata:
+            name: notification-controller
+          spec:
+            template:
+              spec:
+                containers:
+                  - name: manager
+                    resources:
+                      requests:
+                        cpu: 25m
+                        memory: 64Mi
+                      limits:
+                        cpu: 25m
+                        memory: 64Mi
+      - target:
+          kind: Deployment
+          name: "source-controller"
+        patch: |
+          apiVersion: apps/v1
+          kind: Deployment
+          metadata:
+            name: source-controller
+          spec:
+            template:
+              spec:
+                containers:
+                  - name: manager
+                    resources:
+                      requests:
+                        cpu: 100m
+                        memory: 256Mi
+                      limits:
+                        cpu: 100m
+                        memory: 256Mi
+      - target:
+          kind: Deployment
+          name: "kustomize-controller"
+        patch: |
+          apiVersion: apps/v1
+          kind: Deployment
+          metadata:
+            name: kustomize-controller
+          spec:
+            template:
+              spec:
+                containers:
+                  - name: manager
+                    resources:
+                      requests:
+                        cpu: 100m
+                        memory: 256Mi
+                      limits:
+                        cpu: 100m
+                        memory: 256Mi
   sync:
     kind: OCIRepository
     url: oci://ghcr.io/mgrzybek/micro-cloud

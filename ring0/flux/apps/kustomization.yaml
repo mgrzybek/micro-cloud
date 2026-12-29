@@ -4,6 +4,7 @@ kind: Kustomization
 # as a whole, so the operator cannot install its external-secrets.io CRDs in the
 # same set as the ExternalSecret resources consumed below.
 resources:
+  - 00-tailscale-proxies
   - 03-idp
   - 04-cmdb
   - 05-bmaas

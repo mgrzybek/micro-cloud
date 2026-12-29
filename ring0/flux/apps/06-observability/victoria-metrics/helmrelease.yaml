@@ -29,10 +29,11 @@ spec:
         retentionPeriod: "30d"
         resources:
           requests:
-            cpu: 200m
+            cpu: 150m
             memory: 512Mi
           limits:
-            memory: 1Gi
+            cpu: 150m
+            memory: 512Mi
         storage:
           accessModes:
             - ReadWriteOnce
@@ -44,10 +45,11 @@ spec:
       spec:
         resources:
           requests:
-            cpu: 100m
-            memory: 256Mi
+            cpu: 120m
+            memory: 320Mi
           limits:
-            memory: 512Mi
+            cpu: 120m
+            memory: 320Mi
     # No alerting this iteration.
     vmalert:
       enabled: false
@@ -58,25 +60,28 @@ spec:
       fullnameOverride: "vm-op"
       resources:
         requests:
-          cpu: 50m
+          cpu: 25m
           memory: 128Mi
         limits:
-          memory: 256Mi
+          cpu: 25m
+          memory: 128Mi
     kube-state-metrics:
+      enabled: true
+      resources:
+        requests:
+          cpu: 25m
+          memory: 96Mi
+        limits:
+          cpu: 25m
+          memory: 96Mi
+    prometheus-node-exporter:
       enabled: true
       resources:
         requests:
           cpu: 25m
           memory: 64Mi
         limits:
-          memory: 128Mi
-    prometheus-node-exporter:
-      enabled: true
-      resources:
-        requests:
           cpu: 25m
-          memory: 32Mi
-        limits:
           memory: 64Mi
     # Deployed by the grafana-operator instead (grafana/ kustomization).
     grafana:

@@ -46,6 +46,13 @@ spec:
       agentImage: registry.ring0:5000/tinkerbell/tink-agent
       hostNetwork: true
       image: ghcr.io/tinkerbell/tinkerbell
+      resources:
+        requests:
+          cpu: 25m
+          memory: 96Mi
+        limits:
+          cpu: 25m
+          memory: 96Mi
       # dhcp_bind_interface (enp7s0) only exists on the "management" node —
       # "management-1" has different physical NICs, so smee crashloops
       # ("cannot bind to interface enp7s0: no such device") if scheduled
