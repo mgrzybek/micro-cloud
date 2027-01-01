@@ -206,6 +206,7 @@ export BRIDGE_BOOTSTRAP_NAME=bootstrapbr0         # Depending on your incus conf
 export BRIDGE_BOOTSTRAP_VLAN=2                    # Depending on your network fabric
 export PHYS_IFACE=enp2s0                          # Depending on your machine's configuration
 export IFACE_BOOTSTRAP_IPADDR_CIDR=192.168.2.2/24 # Depending on your network fabric
+export DHCP_POOL="192.168.2.100 - 192.168.2.150"  # Optional (default value), must belong to the network above
 
 # Talos attributes used to download the artifacts
 export TALOS_FACTORY_URL=factory.talos.dev
@@ -214,6 +215,24 @@ export TALOS_VERSION=v1.13.0
 
 task bootstrap
 ```
+
+The instance runs NixOS. Its configuration lives in [core-services/bootstrap](core-services/bootstrap/) (`*.nix`), and the site-specific values are generated in `dist/bootstrap-settings.json`.
+
+### Migrating from the Debian-based instance
+
+`task bootstrap` stops if the existing instance does not run NixOS. Save its data and keep it as a fallback:
+
+```bash
+incus file pull -r bootstrap/var/lib/matchbox ./matchbox-backup
+incus stop bootstrap
+incus rename bootstrap netboot-debian # "bootstrap" must not appear in the new name: common.sh matches on it
+
+task bootstrap
+```
+
+Then push back the files you need from the backup: `assets/talos/*.yaml`, `assets/tinkerbell`, `assets/flatcar/extensions`, `groups` and `profiles`.
+
+The address of `eth0` may change: check `BOOTSTRAP_ENDPOINT` (Flux) and the `talos-<worker>.json` profiles.
 
 ## Bootstrapping the forge
 
