@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 
 set -euo pipefail
+set -x
 
 function download_if_needed() {
 	local base_url=$1
@@ -15,8 +16,8 @@ function prepare_matchbox_flatcar() {
 	echo "#####################"
 	echo "👷 Installing flatcar assets for matchbox"
 
-	base_url=https://flatcar.cdn.cncf.io/stable/amd64-usr/current
-	version=$(curl -s $base_url/version.txt | awk -F= '/FLATCAR_VERSION=/ {print $2}')
+	base_url=https://stable.release.flatcar-linux.net/amd64-usr/current
+	version=$(curl -sL $base_url/version.txt | awk -F= '/FLATCAR_VERSION=/ {print $2}')
 
 	if [ -z "$version" ]; then
 		echo "Cannot find flatcar version from $base_url/version.txt"

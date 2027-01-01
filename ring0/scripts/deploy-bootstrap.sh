@@ -95,6 +95,7 @@ fi
 # Functions
 function main() {
 	prepare
+	create_instance
 	push_csr
 	create_certificates
 	pull_certificates
@@ -116,19 +117,43 @@ function prepare() {
 	export SERVER_ADDR
 	SERVER_ADDR="$(echo "$IFACE_BOOTSTRAP_IPADDR_CIDR" | awk -F/ '{print $1}')"
 
-	mkdir -p dist
-	cat <<EOF | tee "dist/$INSTANCE.sh"
-SERVER_ADDR=$SERVER_ADDR
-SERVER_CIDR=$IFACE_BOOTSTRAP_IPADDR_CIDR
-NTP_ADDR=$SERVER_ADDR
-LOG_ADDR=$SERVER_ADDR
-TLD=$TLD
+	local subnet
+	subnet="$(network_address "$IFACE_BOOTSTRAP_IPADDR_CIDR")"
 
-TALOS_FACTORY_UUID=$TALOS_FACTORY_UUID
-TALOS_VERSION=$TALOS_VERSION
-TALOS_FACTORY_URL=$TALOS_FACTORY_URL
-EOF
+	mkdir -p "$RING0_ROOT/dist"
+	jq -n \
+		--arg serverAddr "$SERVER_ADDR" \
+		--arg serverCidr "$IFACE_BOOTSTRAP_IPADDR_CIDR" \
+		--arg subnet "$subnet" \
+		--arg dhcpPool "${DHCP_POOL:-192.168.2.100 - 192.168.2.150}" \
+		--arg tld "$TLD" \
+		--arg factoryUrl "$TALOS_FACTORY_URL" \
+		--arg factoryUuid "$TALOS_FACTORY_UUID" \
+		--arg version "$TALOS_VERSION" \
+		'{
+			serverAddr: $serverAddr,
+			serverCidr: $serverCidr,
+			subnet: $subnet,
+			dhcpPool: $dhcpPool,
+			ntpAddr: $serverAddr,
+			logAddr: $serverAddr,
+			tld: $tld,
+			talos: {factoryUrl: $factoryUrl, factoryUuid: $factoryUuid, version: $version}
+		}' | tee "$RING0_ROOT/dist/$INSTANCE-settings.json"
+}
 
+# 192.168.2.2/24 -> 192.168.2.0/24
+function network_address() {
+	local addr=${1%/*}
+	local prefix=${1#*/}
+	local a b c d ip mask
+
+	IFS=. read -r a b c d <<<"$addr"
+	ip=$(((a << 24) | (b << 16) | (c << 8) | d))
+	mask=$(((0xffffffff << (32 - prefix)) & 0xffffffff))
+	ip=$((ip & mask))
+
+	echo "$((ip >> 24 & 255)).$((ip >> 16 & 255)).$((ip >> 8 & 255)).$((ip & 255))/$prefix"
 }
 
 function create_instance() {
@@ -139,18 +164,73 @@ function create_instance() {
 
 	print_milestone "Deploying on $INSTANCE instance"
 
-	if ! incus list "$INSTANCE" -f yaml | grep -q "name:"; then
-		incus launch -v images:debian/12 "$INSTANCE"
+	if incus list -f json | jq -e --arg name "$INSTANCE" '.[] | select(.name==$name)' >/dev/null 2>&1; then
+		check_instance_os
+	else
+		incus launch images:nixos/26.11 "$INSTANCE" -c security.nesting=true
+	fi
+
+	# The Nix build sandbox requires kernel namespaces, hence nesting.
+	# An existing instance must be restarted to take it into account.
+	if [[ "$(incus config get "$INSTANCE" security.nesting)" != "true" ]]; then
+		incus config set "$INSTANCE" security.nesting=true
+		incus restart "$INSTANCE"
+	fi
+
+	# The address of eth1 is set by NixOS (configuration.nix)
+	if ! incus config device get "$INSTANCE" eth1 network >/dev/null 2>&1; then
 		incus config device add "$INSTANCE" eth1 nic "network=$BRIDGE_BOOTSTRAP_NAME"
-		incus exec "$INSTANCE" -- ip addr add dev eth1 "$IFACE_BOOTSTRAP_IPADDR_CIDR"
+	fi
+
+	wait_for_network
+}
+
+function wait_for_network() {
+	local _
+
+	for _ in {1..30}; do
+		if incus exec "$INSTANCE" -- getent hosts cache.nixos.org >/dev/null 2>&1; then
+			return 0
+		fi
+		sleep 2
+	done
+
+	echo "$INSTANCE cannot resolve cache.nixos.org" >&2
+	return 1
+}
+
+function check_instance_os() {
+	local os
+	os="$(incus config get "$INSTANCE" image.os | tr '[:upper:]' '[:lower:]')"
+
+	if [[ "$os" != "nixos" ]]; then
+		cat >&2 <<EOF
+The existing $INSTANCE instance does not run NixOS (image.os: ${os:-unknown}).
+Save its data and move it away before running this task again:
+
+  incus file pull -r $INSTANCE/var/lib/matchbox <backup directory>
+  incus stop $INSTANCE
+  incus rename $INSTANCE netboot-debian
+EOF
+		exit 1
 	fi
 }
 
 function configure_instance() {
 	print_milestone "Configuring instance"
 
-	incus file push "dist/$INSTANCE.sh" "bootstrap/etc/cloud.sh"
-	incus exec "$INSTANCE" -- bash <"core-services/bootstrap/debian-$INSTANCE-cloud-init.sh"
+	local src="$RING0_ROOT/core-services/$INSTANCE"
+	local file
+
+	incus file push "$RING0_ROOT/dist/$INSTANCE-settings.json" "$INSTANCE/etc/nixos/settings.json"
+	for file in "$src"/*.nix; do
+		incus file push "$file" "$INSTANCE/etc/nixos/$(basename "$file")"
+	done
+
+	incus exec "$INSTANCE" -- bash <"$src/nixos-$INSTANCE-cloud-init.sh"
+	incus exec "$INSTANCE" -- bash <"$src/update-flatcar-repo.sh"
+
+	print_check "The $INSTANCE instance is ready"
 }
 
 function push_csr() {
