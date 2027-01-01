@@ -55,10 +55,12 @@ WORKER_PATCH="$RING0_ROOT/dist/worker-$WORKER_HOSTNAME-patch.yaml"
 WORKER_PROFILE_FILE="$RING0_ROOT/dist/talos-profile-$WORKER_HOSTNAME.json"
 WORKER_GROUP_FILE="$RING0_ROOT/dist/talos-$WORKER_HOSTNAME.json"
 
-TALOS_ASSETS_TMPDIR=""
+WORKER_BASE_TMP=""
 
 function cleanup() {
-	[[ -n "$TALOS_ASSETS_TMPDIR" ]] && rm -rf "$TALOS_ASSETS_TMPDIR"
+	if [[ -n "$WORKER_BASE_TMP" ]]; then
+		rm -f "$WORKER_BASE_TMP"
+	fi
 }
 
 trap cleanup EXIT
@@ -66,15 +68,21 @@ trap cleanup EXIT
 function fetch_talos_version() {
 	print_milestone "Fetching Talos version from management node"
 
+	# Read the server tag only: the client version is printed even when the node
+	# is unreachable, and it may differ from the version the cluster runs.
 	local version_output
-	version_output="$(talosctl --talosconfig "$RING0_ROOT/dist/talosconfig" version --short 2>/dev/null)" || true
-	TALOS_VERSION="$(awk '/Talos/{print $2; exit}' <<<"$version_output")"
+	version_output="$(talosctl --talosconfig "$RING0_ROOT/dist/talosconfig" \
+		-e "$MGMT_TS_IP" -n "$MGMT_TS_IP" version --short)" || true
+	TALOS_VERSION="$(awk '$1 == "Tag:" {print $2; exit}' <<<"$version_output")"
 	export TALOS_VERSION
 
 	if [[ -z "$TALOS_VERSION" ]]; then
-		echo "Failed to determine Talos version from management node"
+		echo "Failed to determine Talos version from management node ($MGMT_TS_IP)"
 		exit 1
 	fi
+
+	# Versioned so that an upgrade never reuses stale images.
+	TALOS_ASSETS_PATH="/assets/talos/$WORKER_TALOS_FACTORY_UUID/$TALOS_VERSION"
 
 	print_check "Talos version: $TALOS_VERSION"
 }
@@ -84,14 +92,16 @@ function fetch_talos_assets() {
 
 	local base_url="$TALOS_FACTORY_URL/image/$WORKER_TALOS_FACTORY_UUID/$TALOS_VERSION"
 
-	incus exec bootstrap -- mkdir -p "/var/lib/matchbox/assets/talos/$WORKER_TALOS_FACTORY_UUID"
+	local assets_dir="/var/lib/matchbox$TALOS_ASSETS_PATH"
 
-	if ! incus exec bootstrap -- test -f "/var/lib/matchbox/assets/talos/$WORKER_TALOS_FACTORY_UUID/kernel-amd64"; then
-		incus exec bootstrap -- curl -fsSL -o "/var/lib/matchbox/assets/talos/$WORKER_TALOS_FACTORY_UUID/kernel-amd64" "$base_url/kernel-amd64"
-	fi
-	if ! incus exec bootstrap -- test -f "/var/lib/matchbox/assets/talos/$WORKER_TALOS_FACTORY_UUID/initramfs-amd64.xz"; then
-		incus exec bootstrap -- curl -fsSL -o "/var/lib/matchbox/assets/talos/$WORKER_TALOS_FACTORY_UUID/initramfs-amd64.xz" "$base_url/initramfs-amd64.xz"
-	fi
+	incus exec bootstrap -- mkdir -p "$assets_dir"
+
+	local asset
+	for asset in kernel-amd64 initramfs-amd64.xz; do
+		if ! incus exec bootstrap -- test -f "$assets_dir/$asset"; then
+			incus exec bootstrap -- curl -fsSL -o "$assets_dir/$asset" "$base_url/$asset"
+		fi
+	done
 
 	print_check "PXE assets available in matchbox (kernel-amd64, initramfs-amd64.xz)"
 }
@@ -111,8 +121,8 @@ function create_worker_patch() {
 
 	envsubst <"$per_machine_patch" >"$WORKER_PATCH"
 
+	# Do not print the patch: it contains the Tailscale auth key.
 	print_check "Patch rendered: $WORKER_PATCH"
-	cat "$WORKER_PATCH"
 }
 
 function create_worker_config() {
@@ -123,15 +133,21 @@ function create_worker_config() {
 		exit 1
 	fi
 
-	local worker_base="$RING0_ROOT/dist/worker.yaml"
-	if grep -q "kind: HostnameConfig" "$worker_base"; then
-		local worker_base_tmp
-		worker_base_tmp="$(mktemp)"
-		yq 'select(.kind != "HostnameConfig")' "$worker_base" >"$worker_base_tmp"
-		worker_base="$worker_base_tmp"
-	fi
+	WORKER_BASE_TMP="$(mktemp)"
+	yq 'select(.kind != "HostnameConfig")' "$RING0_ROOT/dist/worker.yaml" >"$WORKER_BASE_TMP"
 
-	talosctl machineconfig patch "$worker_base" \
+	# talosctl merges documents sharing the same kind and name, so the base would
+	# leak fields (e.g. maxSize) into the user volumes redefined by the worker.
+	local volume_names volume_name
+	volume_names="$(yq -N 'select(.kind == "UserVolumeConfig") | .name' "$WORKER_PATCH")"
+	while read -r volume_name; do
+		[[ -n "$volume_name" ]] || continue
+		VOLUME_NAME="$volume_name" yq -i \
+			'select(.kind != "UserVolumeConfig" or .name != strenv(VOLUME_NAME))' \
+			"$WORKER_BASE_TMP"
+	done <<<"$volume_names"
+
+	talosctl machineconfig patch "$WORKER_BASE_TMP" \
 		--patch "@$WORKER_PATCH" \
 		--output "$WORKER_CONFIG"
 
@@ -157,9 +173,9 @@ function create_worker_profile() {
   "id": "talos-$WORKER_HOSTNAME",
   "name": "Talos Linux - $WORKER_HOSTNAME",
   "boot": {
-    "kernel": "/assets/talos/kernel-amd64",
+    "kernel": "$TALOS_ASSETS_PATH/kernel-amd64",
     "initrd": [
-      "/assets/talos/initramfs-amd64.xz"
+      "$TALOS_ASSETS_PATH/initramfs-amd64.xz"
     ],
     "args": [
       "talos.platform=metal",
