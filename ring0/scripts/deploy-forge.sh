@@ -21,7 +21,14 @@ function create_instance() {
 	print_milestone "Deploying the forge"
 
 	if ! incus list -f json | jq -e --arg name "$INSTANCE" '.[] | select(.name==$name)' >/dev/null 2>&1; then
-		incus launch images:nixos/26.11 "$INSTANCE"
+		incus launch images:nixos/26.11 "$INSTANCE" -c security.nesting=true
+	fi
+
+	# The Nix build sandbox requires kernel namespaces, hence nesting.
+	# An existing instance must be restarted to take it into account.
+	if [[ "$(incus config get "$INSTANCE" security.nesting)" != "true" ]]; then
+		incus config set "$INSTANCE" security.nesting=true
+		incus restart "$INSTANCE"
 	fi
 
 	# Applied on every run so that an existing instance converges to the same limits.
